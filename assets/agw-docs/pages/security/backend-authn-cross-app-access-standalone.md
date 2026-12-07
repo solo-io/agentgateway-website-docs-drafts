@@ -39,6 +39,15 @@ The following walkthrough runs a complete Cross App Access flow locally, with a 
    cd agentgateway
    {{< version exclude-if="main" >}}git checkout "v{{< reuse "agw-docs/versions/n-patch.md" >}}"{{< /version >}}
    cd examples/traffic-cross-app-access/keycloak
+   {{< version include-if="1.8.x" >}}python3 - <<'PY'
+   from pathlib import Path
+   p = Path("gateway.yaml")
+   p.write_text(p.read_text().replace(
+       "host: http://localhost:8480/realms/idjag-demo/protocol/openid-connect/token",
+       "host: localhost:8480\n                path: /realms/idjag-demo/protocol/openid-connect/token",
+   ))
+   PY
+   {{< /version >}}
    ```
 
 ## Local example
