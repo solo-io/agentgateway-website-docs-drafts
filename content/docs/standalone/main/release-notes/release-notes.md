@@ -18,6 +18,12 @@ Generated certificate authority (CA) certificate signing requests (CSRs) and dyn
 ### Guardrail calls treat non-2xx webhook and OpenAI Moderation responses as provider errors, so `failureMode` controls whether traffic is rejected or allowed through. {#v19-guardrail-calls-treat-non-2xx-webhook-and-openai-moderation-responses-as-provider-errors-so-failuremode-controls-whether-traffic-is-rejected-or-allowed-through}
 
 
+## ⚠️ Removed {#v19-removed}
+
+### Legacy LLM `ai` backends are discouraged {#v19-legacy-llm-ai-backends-are-discouraged}
+
+Use `llm.models` for new standalone LLM provider configurations. Routing-based `ai` backends remain available for configurations that need HTTP routing behavior that the `llm` section cannot express. For more information, see [Routing-based configuration for LLMs]({{< link-hextra path="/documentation/llm/configuration-modes/" >}}).
+
 ## 🌟 New features {#v19-new-features}
 
 ### Operations {#v19-operations}
@@ -60,10 +66,12 @@ Standalone `ai` backend blocks are now discouraged for new LLM configurations. U
 
 ### MCP {#v19-mcp}
 
+- **Cache MCP list responses from upstream targets**: You can now set `listCache` on MCP targets to cache upstream `tools/list`, `prompts/list`, `resources/list`, `resources/templates/list`, and `skills/list` pages by key and TTL. Gateway policies still run for each request that uses a cached response. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4679 -->
 - **OpenAPI MCP tools can derive names from paths**: OpenAPI MCP targets can load operations that omit `operationId`. When an operation has no `operationId`, the generated tool name is derived from the HTTP method and path, such as `getV1ProductsProductId` for `GET /v1/products/{productId}`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/3922 -->
 
 ### CLI and UI {#v19-cli-and-ui}
 
+- **Config resource writes can reject stale updates**: Single-resource config resource updates and deletes can use `If-Match` with the listed `revision` to reject stale writes with HTTP `412` instead of overwriting a newer change. For more information, see [Prevent stale writes]({{< link-hextra path="/documentation/operations/config-resources/#prevent-stale-writes" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4664 -->
 - **Playground URL overrides and guided Bedrock model setup**: The agentgateway UI now lets you override the LLM gateway base URL and MCP endpoint URL in the playground, and the LLM playground can continue through multiple MCP tool-call rounds. The Add model drawer also guides Bedrock setup through Provider, Connect, and Models steps, including an All models option for `bedrock/*` routing. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4772 -->
 - **UI copy actions and model pickers are easier to use**: Copy buttons across Client Setup, virtual keys, logs, and raw configuration now share the same feedback and can fall back to selection-based copying when the Clipboard API is unavailable. Long model options wrap in model pickers, so labels and match details remain visible. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4657 -->
 

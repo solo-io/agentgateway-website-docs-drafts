@@ -17,6 +17,10 @@ Selector-based MCP targets now include a Service from another namespace only whe
 
 ### Guardrail calls treat non-2xx webhook and OpenAI Moderation responses as provider errors, so `failureMode` controls whether traffic is rejected or allowed through. {#v19-guardrail-calls-treat-non-2xx-webhook-and-openai-moderation-responses-as-provider-errors-so-failuremode-controls-whether-traffic-is-rejected-or-allowed-through}
 
+### File-based GCP external account credentials in Secrets are rejected {#v19-file-based-gcp-external-account-credentials-in-secrets-are-rejected}
+
+GCP Secret credentials that use `credential_source.file` or `credential_source.executable`, including nested `source_credentials`, are now rejected. Use a Secret credential JSON without those sources, or omit `secretRef` and configure ambient GCP credentials on the gateway.
+
 
 ## 🌟 New features {#v19-new-features}
 
@@ -51,6 +55,7 @@ Selector-based MCP targets now include a Service from another namespace only whe
 
 ### MCP {#v19-mcp}
 
+- **Cache MCP list responses from upstream targets**: You can now set `listCache` on MCP targets to cache upstream `tools/list`, `prompts/list`, `resources/list`, `resources/templates/list`, and `skills/list` pages by key and TTL. Gateway policies still run for each request that uses a cached response. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4679 -->
 - **OpenAPI MCP tools can derive names from paths**: OpenAPI MCP targets can load operations that omit `operationId`. When an operation has no `operationId`, the generated tool name is derived from the HTTP method and path, such as `getV1ProductsProductId` for `GET /v1/products/{productId}`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/3922 -->
 
 ### CLI and UI {#v19-cli-and-ui}
