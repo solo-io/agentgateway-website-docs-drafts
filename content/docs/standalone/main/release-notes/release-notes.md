@@ -15,6 +15,9 @@ Review the release notes for agentgateway standalone.
 
 Generated certificate authority (CA) certificate signing requests (CSRs) and dynamic CA leaf certificates now use the `P384` elliptic curve when `config.eccCurve` is unset. To keep the previous `P256` curve for man-in-the-middle (MITM) and Istio mutual TLS (mTLS) certificates, set `config.eccCurve: P256`.
 
+### Guardrail calls treat non-2xx webhook and OpenAI Moderation responses as provider errors, so `failureMode` controls whether traffic is rejected or allowed through. {#v19-guardrail-calls-treat-non-2xx-webhook-and-openai-moderation-responses-as-provider-errors-so-failuremode-controls-whether-traffic-is-rejected-or-allowed-through}
+
+
 ## 🌟 New features {#v19-new-features}
 
 ### Operations {#v19-operations}
@@ -33,6 +36,11 @@ Generated certificate authority (CA) certificate signing requests (CSRs) and dyn
 - **Gemini and Vertex AI tool schemas use JSON Schema**: OpenAI-compatible Chat Completions requests to Gemini and Vertex AI now send `tools[].function.parameters` as `parametersJsonSchema`, which preserves JSON Schema keywords such as `$defs`, `$ref`, and `additionalProperties`. `const` becomes a single-value `enum`, and `allOf` is flattened because Gemini accepts but does not enforce those keywords. For more information, see [Gemini structured outputs]({{< link-hextra path="/integrations/llm/providers/gemini/#structured-outputs" >}}) and [Vertex AI structured outputs]({{< link-hextra path="/integrations/llm/providers/vertex/#structured-outputs" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4612 -->
 - **Gemini Decisions translation supports history and tool context**: Gemini and SystemOne decision-model requests can include conversation history, function and custom tool calls, `input_json` instructions, and PDF data URLs. For more information, see [Decisions]({{< link-hextra path="/documentation/llm/api-types/decisions/#requests-to-gemini" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4531 -->
 - **LiteLLM model group aliases import as virtual models**: The LiteLLM importer now maps `router_settings.model_group_alias` entries to agentgateway virtual models when the alias points directly at an imported model group. The importer reports findings for hidden aliases, alias chains, missing targets, and name conflicts; for more information, see [Import model group aliases]({{< link-hextra path="/documentation/configuration/import/#model-group-aliases" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/3055 -->
+- **LLM API format conversions use the shared intermediate representation**: Responses requests that route to Chat Completions, buffered Chat Completions replies that route back to Responses, and buffered Gemini replies that route back to Chat Completions now use the same intermediate representation as other LLM format conversions. This preserves signed reasoning, Gemini thought signatures, provider token totals, and conversion-specific request fields more consistently across converted routes. For more information, see [Conversion to Chat Completions]({{< link-hextra path="/documentation/llm/api-types/responses/#responses-to-chat-completions" >}}) and [Gemini and Vertex AI converted routes]({{< link-hextra path="/documentation/llm/api-types/completions/#gemini-and-vertex-ai-converted-routes" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4810 -->
+
+### Legacy AI backends are discouraged for new configurations {#v19-legacy-ai-backends-are-discouraged-for-new-configurations}
+
+Standalone `ai` backend blocks are now discouraged for new LLM configurations. Use `llm.models` so clients can select models by name on shared LLM endpoints.
 
 ### Security {#v19-security}
 

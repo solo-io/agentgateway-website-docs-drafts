@@ -15,6 +15,9 @@ Review the release notes for agentgateway on Kubernetes.
 
 Selector-based MCP targets now include a Service from another namespace only when the Service namespace has a ReferenceGrant that allows the Backend namespace to reference Services there. Add the ReferenceGrant before you upgrade if an MCP selector depends on Services outside the Backend namespace.
 
+### Guardrail calls treat non-2xx webhook and OpenAI Moderation responses as provider errors, so `failureMode` controls whether traffic is rejected or allowed through. {#v19-guardrail-calls-treat-non-2xx-webhook-and-openai-moderation-responses-as-provider-errors-so-failuremode-controls-whether-traffic-is-rejected-or-allowed-through}
+
+
 ## 🌟 New features {#v19-new-features}
 
 ### Security {#v19-security}
@@ -43,6 +46,7 @@ Selector-based MCP targets now include a Service from another namespace only whe
 - **Gemini and Vertex AI Interactions API requests can route through Detect**: Gemini and Vertex AI Interactions API requests on `/{version}/interactions` and `/{version}/projects/{project}/locations/{location}/interactions` now use the `Detect` route type. The gateway forwards the request and response without format conversion, while still extracting common fields such as model and usage when they are present. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4762 -->
 - **Gemini and Vertex AI tool schemas use JSON Schema**: OpenAI-compatible Chat Completions requests to Gemini and Vertex AI now send `tools[].function.parameters` as `parametersJsonSchema`, which preserves JSON Schema keywords such as `$defs`, `$ref`, and `additionalProperties`. `const` becomes a single-value `enum`, and `allOf` is flattened because Gemini accepts but does not enforce those keywords. For more information, see [Gemini structured outputs]({{< link-hextra path="/integrations/llm/providers/gemini/#structured-outputs" >}}) and [Vertex AI structured outputs]({{< link-hextra path="/integrations/llm/providers/vertex/#structured-outputs" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4612 -->
 - **Gemini Decisions translation supports history and tool context**: Gemini and SystemOne decision-model requests can include conversation history, function and custom tool calls, `input_json` instructions, and PDF data URLs. For more information, see [Decisions]({{< link-hextra path="/documentation/llm/api-types/decisions/#requests-to-gemini" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4531 -->
+- **LLM API format conversions use the shared intermediate representation**: Responses requests that route to Chat Completions, buffered Chat Completions replies that route back to Responses, and buffered Gemini replies that route back to Chat Completions now use the same intermediate representation as other LLM format conversions. This preserves signed reasoning, Gemini thought signatures, provider token totals, and conversion-specific request fields more consistently across converted routes. For more information, see [Conversion to Chat Completions]({{< link-hextra path="/documentation/llm/api-types/responses/#responses-to-chat-completions" >}}) and [Gemini and Vertex AI converted routes]({{< link-hextra path="/documentation/llm/api-types/completions/#gemini-and-vertex-ai-converted-routes" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4810 -->
 - **Webhook guard policies**: Add guard-level `policies`, such as retry settings, to webhook prompt guards in Kubernetes mode. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4693 -->
 
 ### MCP {#v19-mcp}
@@ -117,6 +121,7 @@ Selector-based MCP targets now include a Service from another namespace only whe
 **Operations**
 
 - Per-Gateway xDS updates now reach only the proxy for the Gateway that owns the changed resource. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4686 -->
+- Policies that are partially valid now report `Attached=True` when their translated parts attach to all targets. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4804 -->
 - Text-format access logs quote and escape values from clients or upstreams when needed, so values such as request paths, token claims, MCP names, and LLM model names cannot add log lines or fields. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4614 -->
 - The admin UI loads editor code after the first render, shows model providers and log details consistently, and formats small costs without rounding them to `$0.00`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4765 -->
 - The Kubernetes controller stops NACK event publishing when a syncer shuts down, which avoids leaked controller goroutines. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4731 -->
