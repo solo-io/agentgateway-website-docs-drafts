@@ -58,6 +58,7 @@ Standalone `ai` backend blocks are now discouraged for new LLM configurations. U
 - **ML-KEM-1024 TLS key exchange**: `MLKEM1024` is now available as an opt-in value for TLS `keyExchangeGroups`. Builds that use the SymCrypt crypto provider reject ML-KEM groups as unsupported instead of falling back to X25519. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4677 -->
 - **OAuth client credentials are available for backend authentication**: Use `backendAuth.oauthClientCredentials` in standalone configuration, or `spec.backend.auth.oauthClientCredentials` on an `{{< reuse "agw-docs/snippets/policy.md" >}}`, to get backend tokens with the RFC 6749 client credentials grant. The gateway authenticates as its own OAuth client and does not require an incoming user token. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4861 -->
 - **OAuth token exchange endpoint URLs can include their request path.**: For `oauthTokenExchange` and `crossAppAccess`, configure a full token endpoint URL such as `https://auth.example.com/oauth/token`. Do not also set `path` when the endpoint URL includes a path. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4671 -->
+- **OIDC, jwtSign, and OTLP export controls**: Kubernetes policies can now configure browser OIDC with `spec.traffic.oidc`, OIDC browser authentication can send `authorizationParams` and authenticate with `privateKeyJwt`, and backend `jwtSign` can compute claims from CEL expressions. OTLP access log export now includes retry, batch, queue, and concurrency controls. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4748 -->
 
 ### Traffic management {#v19-traffic-management}
 
@@ -74,6 +75,10 @@ Standalone `ai` backend blocks are now discouraged for new LLM configurations. U
 - **Config resource writes can reject stale updates**: Single-resource config resource updates and deletes can use `If-Match` with the listed `revision` to reject stale writes with HTTP `412` instead of overwriting a newer change. For more information, see [Prevent stale writes]({{< link-hextra path="/documentation/operations/config-resources/#prevent-stale-writes" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4664 -->
 - **Playground URL overrides and guided Bedrock model setup**: The agentgateway UI now lets you override the LLM gateway base URL and MCP endpoint URL in the playground, and the LLM playground can continue through multiple MCP tool-call rounds. The Add model drawer also guides Bedrock setup through Provider, Connect, and Models steps, including an All models option for `bedrock/*` routing. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4772 -->
 - **UI copy actions and model pickers are easier to use**: Copy buttons across Client Setup, virtual keys, logs, and raw configuration now share the same feedback and can fall back to selection-based copying when the Clipboard API is unavailable. Long model options wrap in model pickers, so labels and match details remain visible. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4657 -->
+
+### Observability {#v19-observability}
+
+- **Filter the standalone Grafana dashboard by bind and listener**: The standalone Grafana dashboard now includes **Bind** and **Listener** variables, so users can separate ingress and egress traffic when they review HTTP, LLM, and MCP metrics. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4898 -->
 
 ## 🐛 Fixes {#v19-fixes}
 
@@ -94,6 +99,7 @@ Standalone `ai` backend blocks are now discouraged for new LLM configurations. U
 - LLM request routing now handles more request shapes consistently. Virtual model routing supports Vertex AI embedding batches through `batchEmbedContents`, multipart requests expose `llm.requestModel` without parsing `llmRequest`, duplicate multipart `model` fields are rejected, and `/v1/completions` detect routes report the `text_completion` operation name. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4613 -->
 - Messages clients that route through Chat Completions now preserve empty tool results, refusal text, tool-call stop reasons, and empty replies in the converted Messages shape. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4642 -->
 - Native `rawPredict` routes use the model from the request path when the request body also includes a different `model` value. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4857 -->
+- OpenAI audio pricing catalog refreshes use the renamed pricing sections and `Details` column, keeping audio model rates current. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4883 -->
 - Responses custom tool-call history sent to Chat Completions providers now pairs each tool output with its matching `call_id`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4643 -->
 - Responses streams that are converted from Chat Completions now emit `response.failed` when the upstream stream ends with `finish_reason: "error"`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4789 -->
 - Streamed Chat Completions requests to Azure OpenAI record `llm.responseModel`, `llm.responseId`, and `llm.serviceTier` when the stream starts with a prompt-filter chunk. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4661 -->
