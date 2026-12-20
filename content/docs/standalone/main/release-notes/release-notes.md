@@ -17,6 +17,10 @@ Generated certificate authority (CA) certificate signing requests (CSRs) and dyn
 
 ### Guardrail calls treat non-2xx webhook and OpenAI Moderation responses as provider errors, so `failureMode` controls whether traffic is rejected or allowed through. {#v19-guardrail-calls-treat-non-2xx-webhook-and-openai-moderation-responses-as-provider-errors-so-failuremode-controls-whether-traffic-is-rejected-or-allowed-through}
 
+### The effective config API endpoint is removed {#v19-the-effective-config-api-endpoint-is-removed}
+
+The standalone `/api/config/effective` endpoint was removed. Use the config resource API for resource reads and the runtime inspection guide for loaded runtime state. The standalone UI can now use runtime hints from agentgateway to prefill model setup, such as provider API key environment variables, AWS credentials and region, and Google Cloud project and region.
+
 
 ## ⚠️ Removed {#v19-removed}
 
@@ -87,6 +91,7 @@ Standalone `ai` backend blocks are now discouraged for new LLM configurations. U
 **LLM**
 
 - Adds `llm.requestModel` and `llm.originalModel` to response webhook header expressions on response guardrail calls. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4594 -->
+- Anthropic Messages providers now stream converted `/v1/chat/completions` replies as Chat Completions chunks, including final usage, finish reasons, and incomplete-stream errors. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4958 -->
 - API key budget usage follows the server-managed API key ID, so regenerating an API key no longer resets budget usage. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4284 -->
 - Azure AI Content Safety guardrails now fail validation when a request guard sets neither `analyzeText` nor `detectJailbreak`, or when a response guard omits `analyzeText` or sets `detectJailbreak`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4803 -->
 - Bedrock now filters unsupported `anthropic-beta` values from native Anthropic Messages requests by default. Set `AGENTGATEWAY_BEDROCK_ANTHROPIC_BETA_HEADERS` to replace the allowlist, or include `default` to extend it. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4666 -->
@@ -95,6 +100,7 @@ Standalone `ai` backend blocks are now discouraged for new LLM configurations. U
 - CEL expressions that depend on `request.body` now receive the body for path-model LLM requests. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4636 -->
 - Chat Completions and Messages conversions now preserve conversation order through the shared request and reply path, map OpenAI `priority`, `fast`, and `ultrafast` tiers to Messages `speed: "fast"`, and drop OpenAI prompt-cache lifetimes that Messages cannot represent. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4704 -->
 - Chat Completions custom tool calls that use the OpenAI `custom` object are parsed in request history and provider replies on converted routes. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4687 -->
+- Chat Completions requests with function tools to OpenAI GPT model names version `5.3` and later, including GPT-6 series names, now use `reasoning_effort: "none"` so models that require that combination do not reject the request. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4961 -->
 - Claude on Vertex prompt-cache reads now keep `tools`, `system`, and `messages` as the final request body keys, which avoids cache misses after a successful cache write. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4386 -->
 - Detect routes that read JSON request bodies replace client model aliases with a configured provider model before request-body policies apply. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4705 -->
 - Gemini and Vertex AI requests that include the Google `$alt=json;enum-encoding=int` system parameter keep the `generateContent` route behavior, including prompt guards. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4559 -->
@@ -108,6 +114,7 @@ Standalone `ai` backend blocks are now discouraged for new LLM configurations. U
 - Responses streams that are converted from Chat Completions now emit `response.failed` when the upstream stream ends with `finish_reason: "error"`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4789 -->
 - Streamed Chat Completions requests to Azure OpenAI record `llm.responseModel`, `llm.responseId`, and `llm.serviceTier` when the stream starts with a prompt-filter chunk. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4661 -->
 - Streamed Responses from Gemini now preserve thought signatures on tool-call deltas, so the next turn of a tool loop can include the required signature. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4624 -->
+- The playground and generated client setup URLs now include `llm.pathPrefix` when LLM traffic shares the UI gateway, so same-origin URLs include both `ui.basePath` and the LLM prefix. <!-- ref: https://github.com/agentgateway/agentgateway/pull/5031 -->
 - Vendor guardrails skip request or response scopes whose collected text is empty or whitespace, so Google Model Armor no longer returns `503` for tool-call responses with blank reasoning content. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4524 -->
 - Vertex Anthropic requests keep eight more accepted beta labels, including `thinking-display-updates-2026-08-18`, instead of filtering them from clients such as Claude Code. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4770 -->
 - Virtual model targets now stay pinned to the referenced model route, and redirect responses keep the client's original query string instead of upstream-injected values. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4631 -->
@@ -118,6 +125,8 @@ Standalone `ai` backend blocks are now discouraged for new LLM configurations. U
 - A legacy Server-Sent Events (SSE) MCP target with an invalid URI fails with an unavailable MCP error that names the target. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4711 -->
 - In MCP multiplex mode, targets that do not implement `tools/list`, `prompts/list`, `resources/list`, or `resources/templates/list` now contribute an empty page instead of failing the whole list request. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4741 -->
 - MCP backend authorization denials return HTTP `403`, unknown tools return JSON-RPC `Invalid params`, and upstream target discovery faults are reported as upstream failures. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4780 -->
+- MCP list-change notifications now invalidate cached `tools/list`, `prompts/list`, and `resources/list` responses even when another route to the same backend applies backend authentication, so clients do not keep stale lists. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4970 -->
+- MCP requests that repeat `Mcp-Method`, `Mcp-Name`, or `MCP-Protocol-Version` are rejected, and stateful session requests that repeat `Mcp-Session-Id` are rejected before the session is resumed or closed. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4940 -->
 - MCP response transformations can read `mcpGuardrails` metadata returned by MCP guardrail processors. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4634 -->
 - MCP target discovery treats `server/discover` rejections from stdio and SSE targets as unsupported discovery, so modern clients can fall back to `initialize` instead of receiving `503` errors. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4453 -->
 - OpenAPI MCP tool calls omit `null` query values and return upstream `4xx` responses as tool results with `isError: true`, while preserving the response body. <!-- ref: https://github.com/agentgateway/agentgateway/pull/3858 -->
@@ -135,6 +144,7 @@ Standalone `ai` backend blocks are now discouraged for new LLM configurations. U
 - Compressed HTTP request bodies now reject zstd windows larger than 8 MiB and non-standard large Brotli windows before decompression allocates them. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4855 -->
 - Dynamic tunnel proxy targets from dynamic backends now enforce the loopback destination block, and bracketed IPv6 backend targets resolve as IP addresses. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4832 -->
 - For HTTPS traffic, CEL network authorization policies can now match Server Name Indication by using `destination.hostname`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4660 -->
+- Local configuration reloads now keep the OS-assigned listener port for `port: 0` when the bind key and IP address stay the same. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4982 -->
 - When HTTP/1 requests are rejected before the body is read, responses linger on close so clients behind reverse proxies receive the rejection instead of a `503`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4667 -->
 
 **Operations**

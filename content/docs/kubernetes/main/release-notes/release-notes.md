@@ -74,14 +74,17 @@ GCP Secret credentials that use `credential_source.file` or `credential_source.e
 
 **LLM**
 
+- Anthropic Messages providers now stream converted `/v1/chat/completions` replies as Chat Completions chunks, including final usage, finish reasons, and incomplete-stream errors. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4958 -->
 - API key budget usage follows the server-managed API key ID, so regenerating an API key no longer resets budget usage. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4284 -->
 - Azure AI Content Safety guardrails now fail validation when a request guard sets neither `analyzeText` nor `detectJailbreak`, or when a response guard omits `analyzeText` or sets `detectJailbreak`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4803 -->
+- Bedrock AgentgatewayModel resources now honor `spec.bedrock.endpointPreference` when choosing Runtime or Mantle endpoints. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4985 -->
 - Bedrock now filters unsupported `anthropic-beta` values from native Anthropic Messages requests by default. Set `AGENTGATEWAY_BEDROCK_ANTHROPIC_BETA_HEADERS` to replace the allowlist, or include `default` to extend it. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4666 -->
 - Bedrock Runtime now returns local estimates for Anthropic token-count requests when Bedrock has no native CountTokens support, and Bedrock Claude requests that turn thinking off are translated for models that require always-on or between-tools thinking. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4311 -->
 - Buffered OpenAI Responses requests can now use Anthropic Messages providers, and Bedrock Converse conversions preserve request and reply behavior across Chat Completions, Messages, and Responses traffic. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4812 -->
 - CEL expressions that depend on `request.body` now receive the body for path-model LLM requests. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4636 -->
 - Chat Completions and Messages conversions now preserve conversation order through the shared request and reply path, map OpenAI `priority`, `fast`, and `ultrafast` tiers to Messages `speed: "fast"`, and drop OpenAI prompt-cache lifetimes that Messages cannot represent. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4704 -->
 - Chat Completions custom tool calls that use the OpenAI `custom` object are parsed in request history and provider replies on converted routes. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4687 -->
+- Chat Completions requests with function tools to OpenAI GPT model names version `5.3` and later, including GPT-6 series names, now use `reasoning_effort: "none"` so models that require that combination do not reject the request. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4961 -->
 - Claude on Vertex prompt-cache reads now keep `tools`, `system`, and `messages` as the final request body keys, which avoids cache misses after a successful cache write. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4386 -->
 - Conditional virtual models now report an `Invalid` status when a `when` expression is not valid CEL. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4801 -->
 - Detect routes that read JSON request bodies replace client model aliases with a configured provider model before request-body policies apply. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4705 -->
@@ -106,6 +109,8 @@ GCP Secret credentials that use `credential_source.file` or `credential_source.e
 - A legacy Server-Sent Events (SSE) MCP target with an invalid URI fails with an unavailable MCP error that names the target. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4711 -->
 - In MCP multiplex mode, targets that do not implement `tools/list`, `prompts/list`, `resources/list`, or `resources/templates/list` now contribute an empty page instead of failing the whole list request. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4741 -->
 - MCP backend authorization denials return HTTP `403`, unknown tools return JSON-RPC `Invalid params`, and upstream target discovery faults are reported as upstream failures. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4780 -->
+- MCP list-change notifications now invalidate cached `tools/list`, `prompts/list`, and `resources/list` responses even when another route to the same backend applies backend authentication, so clients do not keep stale lists. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4970 -->
+- MCP requests that repeat `Mcp-Method`, `Mcp-Name`, or `MCP-Protocol-Version` are rejected, and stateful session requests that repeat `Mcp-Session-Id` are rejected before the session is resumed or closed. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4940 -->
 - MCP response transformations can read `mcpGuardrails` metadata returned by MCP guardrail processors. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4634 -->
 - MCP target discovery treats `server/discover` rejections from stdio and SSE targets as unsupported discovery, so modern clients can fall back to `initialize` instead of receiving `503` errors. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4453 -->
 - OpenAPI MCP tool calls omit `null` query values and return upstream `4xx` responses as tool results with `isError: true`, while preserving the response body. <!-- ref: https://github.com/agentgateway/agentgateway/pull/3858 -->
@@ -126,7 +131,9 @@ GCP Secret credentials that use `credential_source.file` or `credential_source.e
 - Dynamic tunnel proxy targets from dynamic backends now enforce the loopback destination block, and bracketed IPv6 backend targets resolve as IP addresses. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4832 -->
 - For HTTPS traffic, CEL network authorization policies can now match Server Name Indication by using `destination.hostname`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4660 -->
 - Gateway status now reports `Programmed=False` with reason `DeploymentFailed` and the underlying resource error when a required deployment resource is unavailable. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4494 -->
+- HTTPRoute and GRPCRoute tie breaking now keeps the oldest equally specific route on the listener, and route name order is used only after the creation timestamp also matches. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4989 -->
 - Kubernetes retry policies that set only `condition` or `precondition`, and empty CORS policies, no longer fail translation when their embedded Gateway API fields are unset. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4856 -->
+- Local configuration reloads now keep the OS-assigned listener port for `port: 0` when the bind key and IP address stay the same. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4982 -->
 - Overlay quantity values in {{< reuse "agw-docs/snippets/gatewayparameters.md" >}} resources are rejected when they do not match the bounded Kubernetes resource quantity syntax used by the generated CRDs. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4929 -->
 - When HTTP/1 requests are rejected before the body is read, responses linger on close so clients behind reverse proxies receive the rejection instead of a `503`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4667 -->
 
@@ -140,6 +147,7 @@ GCP Secret credentials that use `credential_source.file` or `credential_source.e
 - HTTP external authorization check requests now include every value of repeated headers, joined with `, `, and join repeated `cookie` headers with `; `. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4854 -->
 - JWKS fetches now resolve BackendTLSPolicy `caCertificateRefs` that point to ClusterTrustBundle resources and reject unsupported reference kinds instead of treating them as ConfigMaps. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4656 -->
 - OAuth token exchange accepts token endpoint responses that encode `expires_in` as either a JSON number or a numeric string. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4998 -->
+- Reject Secret values that are not valid UTF-8 for basic authentication, API key authentication, and OIDC client secrets. The policy status reports `PartiallyValid` with the Secret name and key that must be fixed. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4941 -->
 - The Kubernetes controller now quotes user-provided proxy chart values, rejects rendered proxy resources with unexpected kinds, names, or namespaces, and rolls existing Gateway proxies once on upgrade because the rendered ConfigMap checksum changes. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4853 -->
 
 **Operations**
