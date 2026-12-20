@@ -68,6 +68,7 @@ Standalone `ai` backend blocks are now discouraged for new LLM configurations. U
 ### MCP {#v19-mcp}
 
 - **Cache MCP list responses from upstream targets**: You can now set `listCache` on MCP targets to cache upstream `tools/list`, `prompts/list`, `resources/list`, `resources/templates/list`, and `skills/list` pages by key and TTL. Gateway policies still run for each request that uses a cached response. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4679 -->
+- **MCP Client Setup page**: The agentgateway UI now includes **MCP > Client Setup** to generate Streamable HTTP connection settings for MCP clients, including Claude Code, Codex CLI, Cursor, VS Code, Windsurf, OpenCode, Goose, Continue, and MCP Inspector. For more information, see [Generate MCP client settings]({{< link-hextra path="/documentation/setup/ui/#mcp-client-setup" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4773 -->
 - **OpenAPI MCP tools can derive names from paths**: OpenAPI MCP targets can load operations that omit `operationId`. When an operation has no `operationId`, the generated tool name is derived from the HTTP method and path, such as `getV1ProductsProductId` for `GET /v1/products/{productId}`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/3922 -->
 
 ### CLI and UI {#v19-cli-and-ui}
@@ -79,6 +80,7 @@ Standalone `ai` backend blocks are now discouraged for new LLM configurations. U
 ### Observability {#v19-observability}
 
 - **Filter the standalone Grafana dashboard by bind and listener**: The standalone Grafana dashboard now includes **Bind** and **Listener** variables, so users can separate ingress and egress traffic when they review HTTP, LLM, and MCP metrics. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4898 -->
+- **Migrate telemetry to latest OpenTelemetry attribute names**: Set `config.otelAttributeNames` to `duplicate` to emit both legacy and latest names for request spans, OTLP access logs, and the `otel` stdout access log preset while you migrate dashboards, alerts, and queries. Then set it to `latest` to emit only the latest OpenTelemetry semantic convention names and `agw.*` agentgateway-specific names; `legacy` remains the default. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4823 -->
 
 ## 🐛 Fixes {#v19-fixes}
 
@@ -96,10 +98,12 @@ Standalone `ai` backend blocks are now discouraged for new LLM configurations. U
 - Claude on Vertex prompt-cache reads now keep `tools`, `system`, and `messages` as the final request body keys, which avoids cache misses after a successful cache write. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4386 -->
 - Detect routes that read JSON request bodies replace client model aliases with a configured provider model before request-body policies apply. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4705 -->
 - Gemini and Vertex AI requests that include the Google `$alt=json;enum-encoding=int` system parameter keep the `generateContent` route behavior, including prompt guards. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4559 -->
+- LLM request conversion now sends buffered Messages and Responses requests to Gemini through native `generateContent`, preserves more tool and cache edge cases, and rejects Responses requests that depend on OpenAI-stored state with instructions to send full history. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4885 -->
 - LLM request routing now handles more request shapes consistently. Virtual model routing supports Vertex AI embedding batches through `batchEmbedContents`, multipart requests expose `llm.requestModel` without parsing `llmRequest`, duplicate multipart `model` fields are rejected, and `/v1/completions` detect routes report the `text_completion` operation name. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4613 -->
 - Messages clients that route through Chat Completions now preserve empty tool results, refusal text, tool-call stop reasons, and empty replies in the converted Messages shape. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4642 -->
 - Native `rawPredict` routes use the model from the request path when the request body also includes a different `model` value. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4857 -->
 - OpenAI audio pricing catalog refreshes use the renamed pricing sections and `Details` column, keeping audio model rates current. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4883 -->
+- Prompt guard regex rules are shared across requests, so compiled regex caches no longer grow with concurrent requests that use many patterns. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4994 -->
 - Responses custom tool-call history sent to Chat Completions providers now pairs each tool output with its matching `call_id`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4643 -->
 - Responses streams that are converted from Chat Completions now emit `response.failed` when the upstream stream ends with `finish_reason: "error"`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4789 -->
 - Streamed Chat Completions requests to Azure OpenAI record `llm.responseModel`, `llm.responseId`, and `llm.serviceTier` when the stream starts with a prompt-filter chunk. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4661 -->
@@ -124,7 +128,9 @@ Standalone `ai` backend blocks are now discouraged for new LLM configurations. U
 
 **Traffic management**
 
+- `FullDuplexStreamed` external processing now aborts request and response body streams when the processor returns a gRPC error, so clients and upstreams see the truncated transfer. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4900 -->
 - A request whose body cannot be read while `request.body` is used before route selection now returns HTTP `400` with `could not read request body` instead of `404 route not found`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4783 -->
+- Body decompression yields while decoding, so large compressed bodies do not monopolize the scheduler. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4926 -->
 - CEL expressions now match upstream CEL behavior for more functions, list helpers, numeric comparisons, timestamp and duration bounds, IP and CIDR helpers, and string or bytes literals. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4692 -->
 - Compressed HTTP request bodies now reject zstd windows larger than 8 MiB and non-standard large Brotli windows before decompression allocates them. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4855 -->
 - Dynamic tunnel proxy targets from dynamic backends now enforce the loopback destination block, and bracketed IPv6 backend targets resolve as IP addresses. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4832 -->
@@ -133,8 +139,12 @@ Standalone `ai` backend blocks are now discouraged for new LLM configurations. U
 
 **Operations**
 
+- Access logs that read `response.body` now record a response body that external processing replaced. <!-- ref: https://github.com/agentgateway/agentgateway/pull/5029 -->
 - File-backed config resource list responses now include HTTP and TCP routes without names, using IDs such as `@index:0`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4685 -->
 - Hybrid Postgres replicas reconnect and reload configuration after an idle `LISTEN` connection stops responding. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4172 -->
+- Idle HTTP connections retain less memory because the per-request proxy future is boxed only for active requests. <!-- ref: https://github.com/agentgateway/agentgateway/pull/5038 -->
+- Local file configurations start watching the file before the first load, so edits saved during startup trigger a reload. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4902 -->
+- OTLP retry timeouts now apply while the response body is read, so a slow collector response cannot run past the configured deadline. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4972 -->
 - Text-format access logs quote and escape values from clients or upstreams when needed, so values such as request paths, token claims, MCP names, and LLM model names cannot add log lines or fields. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4614 -->
 - The admin UI loads editor code after the first render, shows model providers and log details consistently, and formats small costs without rounding them to `$0.00`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4765 -->
 - The standalone UI home page shows the configured LLM and MCP listener ports, including the `default` gateway port when a surface does not set its own `port`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4668 -->
@@ -142,12 +152,23 @@ Standalone `ai` backend blocks are now discouraged for new LLM configurations. U
 
 **Security**
 
+- Agentgateway waypoints now request Istio workload certificates with `SECRET_TTL`, so trust root rotations are picked up on the configured renewal schedule. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4757 -->
 - Basic authentication now accepts htpasswd files with CRLF or trailing whitespace, and duplicate user entries use the first matching line. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4795 -->
+- Basic authentication now ignores htpasswd lines whose first non-whitespace character is `#`, so commenting out an entry revokes that credential. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4997 -->
 - CEL expressions in backend authentication, authorization, and LLM routing are now registered before evaluation, so request-derived variables are available consistently. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4852 -->
 - HTTP external authorization check requests now include every value of repeated headers, joined with `, `, and join repeated `cookie` headers with `; `. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4854 -->
 - JWT authentication uses the supported keys in a JWKS even when the set also contains unsupported keys. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4682 -->
 - Mismatched TLS versions and cipher suites now return a configuration error instead of panicking during validation, config reload, or handshake setup. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4794 -->
+- OAuth token exchange accepts token endpoint responses that encode `expires_in` as either a JSON number or a numeric string. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4998 -->
 
 **Observability**
 
 - Embedding requests emit `gen_ai.request.encoding_formats` as an array, such as `["float"]`, in spans and JSON access logs. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4756 -->
+
+**CEL**
+
+- `form.decode` now groups repeated form keys before building the decoded map, avoiding repeated list copies for inputs with many occurrences of the same key. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4937 -->
+
+**Configuration**
+
+- Unnamed listeners under `binds` now default to `listener-<port>-<idx>` instead of `listener<idx>`, so defaults stay unique across binds in the shared gateway, and configuration load now rejects duplicate listener names within the gateway. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4938 -->

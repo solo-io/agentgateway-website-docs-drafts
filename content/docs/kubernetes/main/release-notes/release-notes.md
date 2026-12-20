@@ -52,16 +52,23 @@ GCP Secret credentials that use `credential_source.file` or `credential_source.e
 - **Gemini and Vertex AI tool schemas use JSON Schema**: OpenAI-compatible Chat Completions requests to Gemini and Vertex AI now send `tools[].function.parameters` as `parametersJsonSchema`, which preserves JSON Schema keywords such as `$defs`, `$ref`, and `additionalProperties`. `const` becomes a single-value `enum`, and `allOf` is flattened because Gemini accepts but does not enforce those keywords. For more information, see [Gemini structured outputs]({{< link-hextra path="/integrations/llm/providers/gemini/#structured-outputs" >}}) and [Vertex AI structured outputs]({{< link-hextra path="/integrations/llm/providers/vertex/#structured-outputs" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4612 -->
 - **Gemini Decisions translation supports history and tool context**: Gemini and SystemOne decision-model requests can include conversation history, function and custom tool calls, `input_json` instructions, and PDF data URLs. For more information, see [Decisions]({{< link-hextra path="/documentation/llm/api-types/decisions/#requests-to-gemini" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4531 -->
 - **LLM API format conversions use the shared intermediate representation**: Responses requests that route to Chat Completions, buffered Chat Completions replies that route back to Responses, and buffered Gemini replies that route back to Chat Completions now use the same intermediate representation as other LLM format conversions. This preserves signed reasoning, Gemini thought signatures, provider token totals, and conversion-specific request fields more consistently across converted routes. For more information, see [Conversion to Chat Completions]({{< link-hextra path="/documentation/llm/api-types/responses/#responses-to-chat-completions" >}}) and [Gemini and Vertex AI converted routes]({{< link-hextra path="/documentation/llm/api-types/completions/#gemini-and-vertex-ai-converted-routes" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4810 -->
+- **Substrate actors can call gateway-served LLM and MCP destinations**: Substrate egress gateways can now serve actor requests to `llm.internal` and `mcp.internal` from the gateway's own `llm` and `mcp` sections. The actor policy still authorizes the requested authority, while the gateway uses its configured provider or MCP target credentials. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4914 -->
 - **Webhook guard policies**: Add guard-level `policies`, such as retry settings, to webhook prompt guards in Kubernetes mode. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4693 -->
 
 ### MCP {#v19-mcp}
 
 - **Cache MCP list responses from upstream targets**: You can now set `listCache` on MCP targets to cache upstream `tools/list`, `prompts/list`, `resources/list`, `resources/templates/list`, and `skills/list` pages by key and TTL. Gateway policies still run for each request that uses a cached response. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4679 -->
+- **MCP Client Setup page**: The agentgateway UI now includes **MCP > Client Setup** to generate Streamable HTTP connection settings for MCP clients, including Claude Code, Codex CLI, Cursor, VS Code, Windsurf, OpenCode, Goose, Continue, and MCP Inspector. For more information, see [Generate MCP client settings]({{< link-hextra path="/documentation/setup/ui/#mcp-client-setup" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4773 -->
 - **OpenAPI MCP tools can derive names from paths**: OpenAPI MCP targets can load operations that omit `operationId`. When an operation has no `operationId`, the generated tool name is derived from the HTTP method and path, such as `getV1ProductsProductId` for `GET /v1/products/{productId}`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/3922 -->
 
 ### CLI and UI {#v19-cli-and-ui}
 
 - **UI copy actions and model pickers are easier to use**: Copy buttons across Client Setup, virtual keys, logs, and raw configuration now share the same feedback and can fall back to selection-based copying when the Clipboard API is unavailable. Long model options wrap in model pickers, so labels and match details remain visible. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4657 -->
+
+### Observability {#v19-observability}
+
+- **Controller REST client metrics**: Control plane metrics now include client-go REST client request latency and retry metrics for Kubernetes API calls. For more information, see [Control plane metrics]({{< link-hextra path="/documentation/observability/metrics/control-plane/" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4848 -->
+- **Migrate telemetry to latest OpenTelemetry attribute names**: Set `config.otelAttributeNames` to `duplicate` to emit both legacy and latest names for request spans, OTLP access logs, and the `otel` stdout access log preset while you migrate dashboards, alerts, and queries. Then set it to `latest` to emit only the latest OpenTelemetry semantic convention names and `agw.*` agentgateway-specific names; `legacy` remains the default. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4823 -->
 
 ## 🐛 Fixes {#v19-fixes}
 
@@ -79,10 +86,12 @@ GCP Secret credentials that use `credential_source.file` or `credential_source.e
 - Conditional virtual models now report an `Invalid` status when a `when` expression is not valid CEL. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4801 -->
 - Detect routes that read JSON request bodies replace client model aliases with a configured provider model before request-body policies apply. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4705 -->
 - Gemini and Vertex AI requests that include the Google `$alt=json;enum-encoding=int` system parameter keep the `generateContent` route behavior, including prompt guards. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4559 -->
+- LLM request conversion now sends buffered Messages and Responses requests to Gemini through native `generateContent`, preserves more tool and cache edge cases, and rejects Responses requests that depend on OpenAI-stored state with instructions to send full history. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4885 -->
 - LLM request routing now handles more request shapes consistently. Virtual model routing supports Vertex AI embedding batches through `batchEmbedContents`, multipart requests expose `llm.requestModel` without parsing `llmRequest`, duplicate multipart `model` fields are rejected, and `/v1/completions` detect routes report the `text_completion` operation name. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4613 -->
 - Messages clients that route through Chat Completions now preserve empty tool results, refusal text, tool-call stop reasons, and empty replies in the converted Messages shape. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4642 -->
 - Native `rawPredict` routes use the model from the request path when the request body also includes a different `model` value. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4857 -->
 - OpenAI audio pricing catalog refreshes use the renamed pricing sections and `Details` column, keeping audio model rates current. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4883 -->
+- Prompt guard regex rules are shared across requests, so compiled regex caches no longer grow with concurrent requests that use many patterns. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4994 -->
 - Responses custom tool-call history sent to Chat Completions providers now pairs each tool output with its matching `call_id`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4643 -->
 - Responses streams that are converted from Chat Completions now emit `response.failed` when the upstream stream ends with `finish_reason: "error"`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4789 -->
 - Streamed Chat Completions requests to Azure OpenAI record `llm.responseModel`, `llm.responseId`, and `llm.serviceTier` when the stream starts with a prompt-filter chunk. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4661 -->
@@ -108,26 +117,38 @@ GCP Secret credentials that use `credential_source.file` or `credential_source.e
 
 **Traffic management**
 
+- `FullDuplexStreamed` external processing now aborts request and response body streams when the processor returns a gRPC error, so clients and upstreams see the truncated transfer. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4900 -->
 - A request whose body cannot be read while `request.body` is used before route selection now returns HTTP `400` with `could not read request body` instead of `404 route not found`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4783 -->
 - Blackholed backends now report a connection failure consistently when the connection timeout expires. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4796 -->
+- Body decompression yields while decoding, so large compressed bodies do not monopolize the scheduler. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4926 -->
 - CEL expressions now match upstream CEL behavior for more functions, list helpers, numeric comparisons, timestamp and duration bounds, IP and CIDR helpers, and string or bytes literals. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4692 -->
 - Compressed HTTP request bodies now reject zstd windows larger than 8 MiB and non-standard large Brotli windows before decompression allocates them. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4855 -->
 - Dynamic tunnel proxy targets from dynamic backends now enforce the loopback destination block, and bracketed IPv6 backend targets resolve as IP addresses. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4832 -->
 - For HTTPS traffic, CEL network authorization policies can now match Server Name Indication by using `destination.hostname`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4660 -->
 - Gateway status now reports `Programmed=False` with reason `DeploymentFailed` and the underlying resource error when a required deployment resource is unavailable. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4494 -->
 - Kubernetes retry policies that set only `condition` or `precondition`, and empty CORS policies, no longer fail translation when their embedded Gateway API fields are unset. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4856 -->
+- Overlay quantity values in {{< reuse "agw-docs/snippets/gatewayparameters.md" >}} resources are rejected when they do not match the bounded Kubernetes resource quantity syntax used by the generated CRDs. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4929 -->
 - When HTTP/1 requests are rejected before the body is read, responses linger on close so clients behind reverse proxies receive the rejection instead of a `503`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4667 -->
 
 **Security**
 
+- Backend TLS policy selection now skips matching `AgentgatewayPolicy` resources that do not set `spec.backend.tls`, so another matching policy can still supply TLS settings for remote fetches. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4933 -->
 - Basic authentication now accepts htpasswd files with CRLF or trailing whitespace, and duplicate user entries use the first matching line. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4795 -->
+- Basic authentication now ignores htpasswd lines whose first non-whitespace character is `#`, so commenting out an entry revokes that credential. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4997 -->
 - CEL expressions in backend authentication, authorization, and LLM routing are now registered before evaluation, so request-derived variables are available consistently. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4852 -->
+- Gateway frontend TLS validation checks the CA certificate bundle in `ca.crt` and rejects malformed bundles. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4930 -->
 - HTTP external authorization check requests now include every value of repeated headers, joined with `, `, and join repeated `cookie` headers with `; `. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4854 -->
 - JWKS fetches now resolve BackendTLSPolicy `caCertificateRefs` that point to ClusterTrustBundle resources and reject unsupported reference kinds instead of treating them as ConfigMaps. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4656 -->
+- OAuth token exchange accepts token endpoint responses that encode `expires_in` as either a JSON number or a numeric string. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4998 -->
 - The Kubernetes controller now quotes user-provided proxy chart values, rejects rendered proxy resources with unexpected kinds, names, or namespaces, and rolls existing Gateway proxies once on upgrade because the rendered ConfigMap checksum changes. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4853 -->
 
 **Operations**
 
+- Access logs that read `response.body` now record a response body that external processing replaced. <!-- ref: https://github.com/agentgateway/agentgateway/pull/5029 -->
+- Condition messages stay within Kubernetes status size limits, and certificate parser details in TLS and CA reference errors are shortened before they are copied into resource status. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4932 -->
+- Idle HTTP connections retain less memory because the per-request proxy future is boxed only for active requests. <!-- ref: https://github.com/agentgateway/agentgateway/pull/5038 -->
+- Local file configurations start watching the file before the first load, so edits saved during startup trigger a reload. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4902 -->
+- OTLP retry timeouts now apply while the response body is read, so a slow collector response cannot run past the configured deadline. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4972 -->
 - Per-Gateway xDS updates now reach only the proxy for the Gateway that owns the changed resource. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4686 -->
 - Policies that are partially valid now report `Attached=True` when their translated parts attach to all targets. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4804 -->
 - Text-format access logs quote and escape values from clients or upstreams when needed, so values such as request paths, token claims, MCP names, and LLM model names cannot add log lines or fields. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4614 -->
@@ -140,3 +161,7 @@ GCP Secret credentials that use `credential_source.file` or `credential_source.e
 **Observability**
 
 - Embedding requests emit `gen_ai.request.encoding_formats` as an array, such as `["float"]`, in spans and JSON access logs. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4756 -->
+
+**CEL**
+
+- `form.decode` now groups repeated form keys before building the decoded map, avoiding repeated list copies for inputs with many occurrences of the same key. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4937 -->
